@@ -1,0 +1,12 @@
+{
+    "name": "jupiter/webtemplate",
+    "authors": [
+        {
+            "name": "catzhub",
+            "email": "lenmarcatajay@gmail.com"
+        }
+    ],
+    "require": {
+        "google/apiclient": "^2.19"
+    }
+}
