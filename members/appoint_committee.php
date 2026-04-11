@@ -273,6 +273,7 @@ Appointed Committee Members
 <tr>
 
 <th>Member</th>
+<th>Email</th>
 
 <th>Position</th>
 
@@ -298,7 +299,7 @@ SELECT
 
   m.full_name,
 
-  p.position_name
+  p.position_name, email
 
 FROM officials o
 
@@ -329,6 +330,12 @@ while ($row=$result->fetch_assoc()) {
 <td>
 <?= htmlspecialchars(
 $row['full_name']
+) ?>
+</td>
+
+<td>
+<?= htmlspecialchars(
+$row['email']
 ) ?>
 </td>
 
