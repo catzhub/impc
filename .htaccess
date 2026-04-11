@@ -1,0 +1,5 @@
+RewriteEngine On
+
+# Force www
+RewriteCond %{HTTP_HOST} ^impc\.sksu-orms\.net$ [NC]
+RewriteRule ^(.*)$ https://www.impc.sksu-orms.net/$1 [L,R=301]

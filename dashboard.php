@@ -4,6 +4,68 @@
 
   require 'db/dbconnect.php';
 
+    /* =========================
+     DASHBOARD COUNTS
+  ========================= */
+
+  /* Total Members */
+
+  $members_count =
+  $conn->query(
+
+  "SELECT COUNT(*) AS total
+   FROM members
+   WHERE status='active'"
+
+  )->fetch_assoc()['total'];
+
+
+  /* Total Loans */
+
+  $loans_count =
+  $conn->query(
+
+  "SELECT COUNT(*) AS total
+   FROM member_loans"
+
+  )->fetch_assoc()['total'];
+
+
+  /* Total Payments */
+
+  $payments_count =
+  $conn->query(
+
+  "SELECT COUNT(*) AS total
+   FROM loan_payments"
+
+  )->fetch_assoc()['total'];
+
+
+  /* Active Election */
+
+  $active_election =
+  $conn->query(
+
+  "SELECT election_name, election_year
+   FROM elections
+   WHERE status='active'
+   LIMIT 1"
+
+  )->fetch_assoc();
+
+  $active_election_name =
+  $active_election
+  ? $active_election['election_name']
+  : "No Active Election";
+
+
+  $active_election_year =
+  $active_election
+  ? $active_election['election_year']
+  : "";
+
+
   /* ACCESS CONTROL */
 
   if (!isset($_SESSION['user_id'])) {
@@ -14,8 +76,27 @@
   if ($_SESSION['user_role'] !== 'admin') {
     die("Access Denied");
   }
-  include 'header.php';
 
+  $activities =
+  $conn->query(
+
+  "SELECT
+    activities.*,
+    users.full_name
+
+   FROM activities
+
+   LEFT JOIN users
+   ON activities.created_by =
+      users.user_id
+
+   ORDER BY activities.created_at DESC
+
+   LIMIT 8"
+
+  );
+
+  include 'header.php';
 ?>
 
   <main id="main" class="main">
@@ -55,17 +136,34 @@
                 </div>
 
                 <div class="card-body">
-                  <h5 class="card-title">Sales <span>| Today</span></h5>
+                  <h5 class="card-title">
+                    Members
+                  </h5>
 
                   <div class="d-flex align-items-center">
+
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-cart"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6>145</h6>
-                      <span class="text-success small pt-1 fw-bold">12%</span> <span class="text-muted small pt-2 ps-1">increase</span>
+
+                      <i class="bi bi-people"></i>
 
                     </div>
+
+                    <div class="ps-3">
+
+                      <h6>
+
+                        <?= $members_count ?>
+
+                      </h6>
+
+                      <span class="text-muted small">
+
+                        Active Members
+
+                      </span>
+
+                    </div>
+
                   </div>
                 </div>
 
@@ -90,17 +188,34 @@
                 </div>
 
                 <div class="card-body">
-                  <h5 class="card-title">Revenue <span>| This Month</span></h5>
+                  <h5 class="card-title">
+                    Loans
+                  </h5>
 
                   <div class="d-flex align-items-center">
+
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-currency-dollar"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6>$3,264</h6>
-                      <span class="text-success small pt-1 fw-bold">8%</span> <span class="text-muted small pt-2 ps-1">increase</span>
+
+                      <i class="bi bi-cash-stack"></i>
 
                     </div>
+
+                    <div class="ps-3">
+
+                      <h6>
+
+                        <?= $loans_count ?>
+
+                      </h6>
+
+                      <span class="text-muted small">
+
+                        Total Loans
+
+                      </span>
+
+                    </div>
+
                   </div>
                 </div>
 
@@ -126,23 +241,87 @@
                 </div>
 
                 <div class="card-body">
-                  <h5 class="card-title">Customers <span>| This Year</span></h5>
+                  <h5 class="card-title">
+                    Payments
+                  </h5>
 
                   <div class="d-flex align-items-center">
+
                     <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                      <i class="bi bi-people"></i>
-                    </div>
-                    <div class="ps-3">
-                      <h6>1244</h6>
-                      <span class="text-danger small pt-1 fw-bold">12%</span> <span class="text-muted small pt-2 ps-1">decrease</span>
+
+                      <i class="bi bi-wallet2"></i>
 
                     </div>
+
+                    <div class="ps-3">
+
+                      <h6>
+
+                        <?= $payments_count ?>
+
+                      </h6>
+
+                      <span class="text-muted small">
+
+                        Loan Payments
+
+                      </span>
+
+                    </div>
+
                   </div>
 
                 </div>
               </div>
 
             </div><!-- End Customers Card -->
+
+
+            <!-- Election Card -->
+            <div class="col-xxl-4 col-md-6">
+
+              <div class="card info-card">
+
+                <div class="card-body">
+
+                  <h5 class="card-title">
+
+                    Active Election
+
+                  </h5>
+
+                  <div class="d-flex align-items-center">
+
+                    <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
+
+                      <i class="bi bi-check2-square"></i>
+
+                    </div>
+
+                    <div class="ps-3">
+
+                      <h6>
+
+                        <?= htmlspecialchars(
+                             $active_election_year
+                           ) ?>
+                      </h6>
+
+                      <span class="text-muted small">
+                        IMPC Election
+
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
 
             <!-- Reports -->
             <div class="col-12">
@@ -244,55 +423,96 @@
                 </div>
 
                 <div class="card-body">
-                  <h5 class="card-title">Recent Sales <span>| Today</span></h5>
+                  <h5 class="card-title">Recent Loans <span>| Today</span></h5>
 
-                  <table class="table table-borderless datatable">
-                    <thead>
-                      <tr>
-                        <th scope="col">#</th>
-                        <th scope="col">Customer</th>
-                        <th scope="col">Product</th>
-                        <th scope="col">Price</th>
-                        <th scope="col">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <th scope="row"><a href="#">#2457</a></th>
-                        <td>Brandon Jacob</td>
-                        <td><a href="#" class="text-primary">At praesentium minu</a></td>
-                        <td>$64</td>
-                        <td><span class="badge bg-success">Approved</span></td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#">#2147</a></th>
-                        <td>Bridie Kessler</td>
-                        <td><a href="#" class="text-primary">Blanditiis dolor omnis similique</a></td>
-                        <td>$47</td>
-                        <td><span class="badge bg-warning">Pending</span></td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#">#2049</a></th>
-                        <td>Ashleigh Langosh</td>
-                        <td><a href="#" class="text-primary">At recusandae consectetur</a></td>
-                        <td>$147</td>
-                        <td><span class="badge bg-success">Approved</span></td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#">#2644</a></th>
-                        <td>Angus Grady</td>
-                        <td><a href="#" class="text-primar">Ut voluptatem id earum et</a></td>
-                        <td>$67</td>
-                        <td><span class="badge bg-danger">Rejected</span></td>
-                      </tr>
-                      <tr>
-                        <th scope="row"><a href="#">#2644</a></th>
-                        <td>Raheem Lehner</td>
-                        <td><a href="#" class="text-primary">Sunt similique distinctio</a></td>
-                        <td>$165</td>
-                        <td><span class="badge bg-success">Approved</span></td>
-                      </tr>
-                    </tbody>
+                  <?php
+
+                  $recent_loans =
+                  $conn->query(
+
+                  "SELECT
+                    ml.member_loan_id,
+                    m.full_name,
+                    lt.loan_type_name,
+                    ml.amount_applied,
+                    ml.loan_status
+
+                   FROM member_loans ml
+
+                   JOIN members m
+                   ON ml.member_id =
+                      m.member_id
+
+                   JOIN loan_types lt
+                   ON ml.loan_type_id =
+                      lt.loan_type_id
+
+                   ORDER BY ml.member_loan_id DESC
+                   LIMIT 5"
+
+                  );
+
+                  ?>
+
+                  <table class="table table-borderless">
+
+                  <thead>
+
+                  <tr>
+
+                  <th>#</th>
+                  <th>Member</th>
+                  <th>Loan Type</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+
+                  </tr>
+
+                  </thead>
+
+                  <tbody>
+
+                  <?php while ($row = $recent_loans->fetch_assoc()) { ?>
+
+                  <tr>
+
+                  <td>
+                  <?= $row['member_loan_id'] ?>
+                  </td>
+
+                  <td>
+                  <?= htmlspecialchars($row['full_name']) ?>
+                  </td>
+
+                  <td>
+                  <?= htmlspecialchars($row['loan_type_name']) ?>
+                  </td>
+
+                  <td>
+                  <?= number_format(
+                       $row['amount_applied'],
+                       2
+                     ) ?>
+                  </td>
+
+                  <td>
+
+                  <span class="badge bg-warning">
+
+                  <?= htmlspecialchars(
+                       $row['loan_status']
+                     ) ?>
+
+                  </span>
+
+                  </td>
+
+                  </tr>
+
+                  <?php } ?>
+
+                  </tbody>
+
                   </table>
 
                 </div>
@@ -398,57 +618,58 @@
             <div class="card-body">
               <h5 class="card-title">Recent Activity <span>| Today</span></h5>
 
-              <div class="activity">
+<div class="activity">
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">32 min</div>
-                  <i class='bi bi-circle-fill activity-badge text-success align-self-start'></i>
-                  <div class="activity-content">
-                    Quia quae rerum <a href="#" class="fw-bold text-dark">explicabo officiis</a> beatae
-                  </div>
-                </div><!-- End activity item-->
+<?php
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">56 min</div>
-                  <i class='bi bi-circle-fill activity-badge text-danger align-self-start'></i>
-                  <div class="activity-content">
-                    Voluptatem blanditiis blanditiis eveniet
-                  </div>
-                </div><!-- End activity item-->
+while ($row =
+$activities->fetch_assoc()) {
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">2 hrs</div>
-                  <i class='bi bi-circle-fill activity-badge text-primary align-self-start'></i>
-                  <div class="activity-content">
-                    Voluptates corrupti molestias voluptatem
-                  </div>
-                </div><!-- End activity item-->
+?>
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">1 day</div>
-                  <i class='bi bi-circle-fill activity-badge text-info align-self-start'></i>
-                  <div class="activity-content">
-                    Tempore autem saepe <a href="#" class="fw-bold text-dark">occaecati voluptatem</a> tempore
-                  </div>
-                </div><!-- End activity item-->
+<div class="activity-item d-flex">
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">2 days</div>
-                  <i class='bi bi-circle-fill activity-badge text-warning align-self-start'></i>
-                  <div class="activity-content">
-                    Est sit eum reiciendis exercitationem
-                  </div>
-                </div><!-- End activity item-->
+  <div class="activite-label">
 
-                <div class="activity-item d-flex">
-                  <div class="activite-label">4 weeks</div>
-                  <i class='bi bi-circle-fill activity-badge text-muted align-self-start'></i>
-                  <div class="activity-content">
-                    Dicta dolorem harum nulla eius. Ut quidem quidem sit quas
-                  </div>
-                </div><!-- End activity item-->
+    <?= date(
+         "H:i",
+         strtotime(
+           $row['created_at']
+         )
+       ) ?>
 
-              </div>
+  </div>
+
+  <i class="bi bi-circle-fill activity-badge text-primary align-self-start"></i>
+
+  <div class="activity-content">
+
+    <?= htmlspecialchars(
+         $row['description']
+       ) ?>
+
+    <br>
+
+    <small class="text-muted">
+
+      by
+      <?= htmlspecialchars(
+           $row['full_name']
+         ) ?>
+
+    </small>
+
+  </div>
+
+</div>
+
+<?php
+
+}
+
+?>
+
+</div>
 
             </div>
           </div><!-- End Recent Activity -->

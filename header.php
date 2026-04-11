@@ -1,3 +1,24 @@
+
+<?php 
+
+  require 'db/dbconnect.php';
+
+  $pending_loans =
+  $conn->query(
+
+  "SELECT COUNT(*) AS total
+   FROM member_loans
+   WHERE loan_status = 'Pending'"
+
+  )->fetch_assoc()['total'];
+
+
+
+ ?>
+
+
+
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -75,78 +96,108 @@
 
           <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
             <i class="bi bi-bell"></i>
-            <span class="badge bg-primary badge-number">4</span>
+            <span class="badge bg-primary badge-number">
+               <?= $pending_loans; ?>
+            </span>
           </a><!-- End Notification Icon -->
 
           <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow notifications">
+            <?php  ?>
             <li class="dropdown-header">
-              You have 4 new notifications
+              You have <?= $pending_loans; ?> new notifications
               <a href="#"><span class="badge rounded-pill bg-primary p-2 ms-2">View all</span></a>
             </li>
             <li>
               <hr class="dropdown-divider">
             </li>
 
+            <?php
+
+            $pending_loans =
+            $conn->query(
+
+            "SELECT
+              ml.member_loan_id,
+              ml.member_id,
+              lt.loan_type_name,
+              m.full_name
+
+             FROM member_loans ml
+
+             JOIN members m
+             ON ml.member_id =
+                m.member_id
+
+             JOIN loan_types lt
+             ON ml.loan_type_id =
+                lt.loan_type_id
+
+             WHERE ml.loan_status = 'Pending'
+
+             ORDER BY ml.created_at DESC
+
+             LIMIT 10"
+
+            );
+
+            ?>
+            <?php
+
+            while ($row =
+            $pending_loans->fetch_assoc()) {
+
+            ?>
+
             <li class="notification-item">
+
               <i class="bi bi-exclamation-circle text-warning"></i>
+
               <div>
-                <h4>Lorem Ipsum</h4>
-                <p>Quae dolorem earum veritatis oditseno</p>
-                <p>30 min. ago</p>
+
+                <h4>
+
+                  <?= htmlspecialchars(
+                       $row['loan_type_name']
+                     ) ?>
+
+                  Pending Approval
+
+                </h4>
+
+                <p>
+
+                  <?= htmlspecialchars(
+                       $row['full_name']
+                     ) ?>
+
+                </p>
+
+                <p>
+
+                  <a href="member_loans.php?member_id=<?= $row['member_id'] ?>">
+
+                    View Loan
+
+                  </a>
+
+                </p>
+
               </div>
+
             </li>
 
-            <li>
-              <hr class="dropdown-divider">
-            </li>
+            <?php
 
-            <li class="notification-item">
-              <i class="bi bi-x-circle text-danger"></i>
-              <div>
-                <h4>Atque rerum nesciunt</h4>
-                <p>Quae dolorem earum veritatis oditseno</p>
-                <p>1 hr. ago</p>
-              </div>
-            </li>
+            }
 
-            <li>
-              <hr class="dropdown-divider">
-            </li>
+            ?>
 
-            <li class="notification-item">
-              <i class="bi bi-check-circle text-success"></i>
-              <div>
-                <h4>Sit rerum fuga</h4>
-                <p>Quae dolorem earum veritatis oditseno</p>
-                <p>2 hrs. ago</p>
-              </div>
-            </li>
-
-            <li>
-              <hr class="dropdown-divider">
-            </li>
-
-            <li class="notification-item">
-              <i class="bi bi-info-circle text-primary"></i>
-              <div>
-                <h4>Dicta reprehenderit</h4>
-                <p>Quae dolorem earum veritatis oditseno</p>
-                <p>4 hrs. ago</p>
-              </div>
-            </li>
-
-            <li>
-              <hr class="dropdown-divider">
-            </li>
-            <li class="dropdown-footer">
-              <a href="#">Show all notifications</a>
-            </li>
 
           </ul><!-- End Notification Dropdown Items -->
 
         </li><!-- End Notification Nav -->
 
-        <li class="nav-item dropdown">
+        <li class="nav-item dropdown" style="display:none">
 
           <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
             <i class="bi bi-chat-left-text"></i>
@@ -314,7 +365,7 @@
         </a>
       </li><!-- End Profile Page Nav -->
       <li class="nav-item">
-        <a class="nav-link collapsed" href="members.php">
+        <a class="nav-link collapsed" href="member.php">
           <i class="bi bi-person"></i>
           <span>Members</span>
         </a>
@@ -328,7 +379,7 @@
       <li class="nav-item">
         <a class="nav-link collapsed" href="positions.php">
           <i class="bi bi-person"></i>
-          <span>Positions</span>
+          <span>IMPC Positions</span>
         </a>
       </li><!-- End Positions Page Nav -->
       <li class="nav-item">
@@ -345,6 +396,39 @@
       </li><!-- End Election Votes Page Nav -->
 
       <li class="nav-item">
+        <a class="nav-link collapsed" data-bs-target="#forms-nav" data-bs-toggle="collapse" href="#">
+          <i class="bi bi-journal-text"></i><span>Loans</span><i class="bi bi-chevron-down ms-auto"></i>
+        </a>
+        <ul id="forms-nav" class="nav-content collapse " data-bs-parent="#sidebar-nav">
+          <li>
+            <a href="loan_types.php">
+              <i class="bi bi-circle"></i><span>Loan Types</span>
+            </a>
+          </li>
+          <li>
+            <a href="loan_signatories.php">
+              <i class="bi bi-circle"></i><span>Loan Signatories</span>
+            </a>
+          </li>
+          <!-- <li>
+            <a href="loan_type_details.php">
+              <i class="bi bi-circle"></i><span>Loan Details</span>
+            </a>
+          </li> -->
+          <!-- <li>
+            <a href="forms-editors.html">
+              <i class="bi bi-circle"></i><span>Member Loans</span>
+            </a>
+          </li> -->
+          <!-- <li>
+            <a href="forms-validation.html">
+              <i class="bi bi-circle"></i><span>Form Validation</span>
+            </a>
+          </li> -->
+        </ul>
+      </li><!-- End Forms Nav -->
+
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" data-bs-target="#components-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-menu-button-wide"></i><span>Components</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
@@ -422,7 +506,7 @@
         </ul>
       </li><!-- End Components Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" data-bs-target="#forms-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-journal-text"></i><span>Forms</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
@@ -450,7 +534,7 @@
         </ul>
       </li><!-- End Forms Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link " data-bs-target="#tables-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-layout-text-window-reverse"></i><span>Tables</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
@@ -468,7 +552,7 @@
         </ul>
       </li><!-- End Tables Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" data-bs-target="#charts-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-bar-chart"></i><span>Charts</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
@@ -491,7 +575,7 @@
         </ul>
       </li><!-- End Charts Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" data-bs-target="#icons-nav" data-bs-toggle="collapse" href="#">
           <i class="bi bi-gem"></i><span>Icons</span><i class="bi bi-chevron-down ms-auto"></i>
         </a>
@@ -514,51 +598,51 @@
         </ul>
       </li><!-- End Icons Nav -->
 
-      <li class="nav-heading">Pages</li>
+      <li class="nav-heading" style="display:none">Pages</li>
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" href="users-profile.html">
           <i class="bi bi-person"></i>
           <span>Profile</span>
         </a>
       </li><!-- End Profile Page Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" href="pages-faq.html">
           <i class="bi bi-question-circle"></i>
           <span>F.A.Q</span>
         </a>
       </li><!-- End F.A.Q Page Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" href="pages-contact.html">
           <i class="bi bi-envelope"></i>
           <span>Contact</span>
         </a>
       </li><!-- End Contact Page Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" href="pages-register.html">
           <i class="bi bi-card-list"></i>
           <span>Register</span>
         </a>
       </li><!-- End Register Page Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" href="pages-login.html">
           <i class="bi bi-box-arrow-in-right"></i>
           <span>Login</span>
         </a>
       </li><!-- End Login Page Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" href="pages-error-404.html">
           <i class="bi bi-dash-circle"></i>
           <span>Error 404</span>
         </a>
       </li><!-- End Error 404 Page Nav -->
 
-      <li class="nav-item">
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" href="pages-blank.html">
           <i class="bi bi-file-earmark"></i>
           <span>Blank</span>

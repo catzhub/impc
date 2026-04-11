@@ -3,6 +3,7 @@
 session_start();
 
 require 'db/dbconnect.php';
+require 'include/activity_log.php';
 
 /* ACCESS CONTROL */
 
@@ -26,13 +27,27 @@ if (isset($_GET['delete'])) {
 
   if ($id != $_SESSION['user_id']) {
 
+    /* GET EMAIL BEFORE DELETE */
+    $stmt = $conn->prepare(
+      "SELECT email
+       FROM users
+       WHERE user_id = ?"
+    );
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+    $email = $row['email'];
+
+    /* DELETE USER */
     $stmt = $conn->prepare(
       "DELETE FROM users
        WHERE user_id = ?"
     );
-
     $stmt->bind_param("i", $id);
     $stmt->execute();
+
+    logActivity($conn, "delete_user", "Member user ".$email." was deleted", $id);
 
   }
 
@@ -62,27 +77,100 @@ if (isset($_POST['save_user'])) {
 
     /* Check duplicate email */
 
-    $check = $conn->prepare(
-      "SELECT user_id
-       FROM users
-       WHERE email = ?"
-    );
 
-    $check->bind_param("s", $email);
-    $check->execute();
+/* Check member exists */
 
-    $result = $check->get_result();
+$member_check =
+$conn->prepare(
 
-    if ($result->num_rows > 0) {
+"SELECT member_id
+ FROM members
+ WHERE email = ?
+ AND status='active'"
 
-      echo "<script>
-        alert('Email already exists');
-        window.location='users.php';
-      </script>";
+);
 
-      exit();
+$member_check->bind_param(
+"s",
+$email
+);
 
-    }
+$member_check->execute();
+
+$member_result =
+$member_check->get_result();
+
+if ($member_result->num_rows == 0) {
+
+  echo "<script>
+
+    alert('Email must belong to an active member');
+
+    window.location='users.php';
+
+  </script>";
+
+  exit();
+
+}
+
+
+/* Check duplicate user */
+
+$check =
+$conn->prepare(
+
+"SELECT user_id
+ FROM users
+ WHERE email = ?"
+
+);
+
+$check->bind_param(
+"s",
+$email
+);
+
+$check->execute();
+
+$result =
+$check->get_result();
+
+if ($result->num_rows > 0) {
+
+  echo "<script>
+
+    alert('User already exists');
+
+    window.location='users.php';
+
+  </script>";
+
+  exit();
+
+}
+
+    // $check = $conn->prepare(
+    //   "SELECT user_id
+    //    FROM users
+    //    WHERE email = ?"
+    // );
+
+    // $check->bind_param("s", $email);
+    // $check->execute();
+
+    // $result = $check->get_result();
+
+    // if ($result->num_rows > 0) {
+
+    //   echo "<script>
+    //     alert('Email already exists');
+    //     window.location='users.php';
+    //   </script>";
+
+    //   exit();
+
+    // }
 
     $stmt = $conn->prepare(
       "INSERT INTO users
@@ -99,6 +187,8 @@ if (isset($_POST['save_user'])) {
     );
 
     $stmt->execute();
+
+    logActivity($conn, "add_user", "Member user ".$email." was added", $email);
 
   }
 
@@ -229,11 +319,20 @@ include 'header.php';
                   <tbody>
                     <?php
                       $query = "
-                      SELECT users.*, categories.category_name
-                      FROM users
-                      JOIN categories
-                      ON users.category_id =
-                         categories.category_id
+                        SELECT
+                          users.*,
+                          user_categories.category_name,
+                          members.full_name
+
+                        FROM users
+
+                        JOIN user_categories
+                        ON users.category_id =
+                           user_categories.category_id
+
+                        LEFT JOIN members
+                        ON members.email =
+                           users.email
                       ";
                       $result = $conn->query($query);
                       while ($row = $result->fetch_assoc()) {
@@ -319,26 +418,55 @@ include 'header.php';
                 type="hidden"
                 name="user_id"
                 id="user_id">
-
-              <div class="mb-3">
-                <label>Name</label>
-                <input
-                  type="text"
-                  name="full_name"
-                  id="full_name"
-                  class="form-control"
-                  required>
-              </div>
               <div class="mb-3">
 
-                <label>Email</label>
+                <label>Member</label>
 
-                <input
-                  type="email"
+                <select
                   name="email"
                   id="email"
                   class="form-control"
                   required>
+
+              <?php
+
+              $members =
+              $conn->query(
+
+              "SELECT
+                full_name,
+                email
+
+               FROM members
+
+               WHERE status='active'
+
+               ORDER BY full_name"
+
+              );
+
+              while ($m =
+              $members->fetch_assoc()) {
+
+              ?>
+
+              <option
+              value="<?= $m['email'] ?>">
+
+              <?= htmlspecialchars(
+                   $m['full_name']
+                 ) ?>
+
+              (<?= htmlspecialchars(
+                    $m['email']
+                  ) ?>)
+
+              </option>
+
+              <?php } ?>
+
+                </select>
+
               </div>
 
 
@@ -354,7 +482,7 @@ include 'header.php';
                   <?php
 
                   $roles = $conn->query(
-                      "SELECT * FROM categories"
+                      "SELECT * FROM user_categories"
                   );
 
                   while ($role = $roles->fetch_assoc()) {
@@ -452,11 +580,6 @@ include 'header.php';
         document
             .getElementById("user_id")
             .value = id;
-
-        document
-            .getElementById("full_name")
-            .value = name;
-
         document
             .getElementById("email")
             .value = email;

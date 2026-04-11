@@ -44,6 +44,7 @@
 
     $position_id   = $_POST['position_id'];
     $position_name = $_POST['position_name'];
+    $position_type = $_POST['position_type'];
     $ordinal_no    = $_POST['ordinal_no'];
     $max_vote      = $_POST['max_vote'];
     $status        = $_POST['status'];
@@ -55,13 +56,14 @@
 
       $stmt = $conn->prepare(
         "INSERT INTO positions
-        (position_name,ordinal_no,max_vote,status)
-        VALUES (?,?,?,?)"
+        (position_name,position_type,ordinal_no,max_vote,status)
+        VALUES (?,?,?,?,?)"
       );
 
       $stmt->bind_param(
-        "siis",
+        "ssiis",
         $position_name,
+        $position_type,
         $ordinal_no,
         $max_vote,
         $status
@@ -78,6 +80,7 @@
       $stmt = $conn->prepare(
         "UPDATE positions
          SET position_name=?,
+             position_type=?,
              ordinal_no=?,
              max_vote=?,
              status=?
@@ -85,8 +88,9 @@
       );
 
       $stmt->bind_param(
-        "siisi",
+        "ssiisi",
         $position_name,
+        $position_type,
         $ordinal_no,
         $max_vote,
         $status,
@@ -198,6 +202,7 @@
 
                     <th>Order</th>
                     <th>Position</th>
+                    <th>Type</th>
                     <th>Max Vote</th>
                     <th>Status</th>                    
                     <th>Actions</th>
@@ -222,6 +227,7 @@
 
                     <td><?= $row['ordinal_no'] ?></td>
                     <td><?= htmlspecialchars($row['position_name']) ?></td>
+                    <td><?= htmlspecialchars($row['position_type']) ?></td>
                     <td><?= $row['max_vote'] ?></td>
                     <td><?= $row['status'] ?></td>
 
@@ -233,6 +239,7 @@
                         onclick='editPosition(
                           <?= $row["position_id"] ?>,
                           <?= json_encode($row["position_name"]) ?>,
+                          <?= json_encode($row["position_type"]) ?>,
                           <?= json_encode($row["ordinal_no"]) ?>,
                           <?= json_encode($row["max_vote"]) ?>,
                           <?= json_encode($row["status"]) ?>
@@ -309,6 +316,31 @@
                   id="p_name"
                   class="form-control"
                   required>
+
+              </div>
+
+              <div class="mb-3">
+
+                <label>Type</label>
+
+                <select
+                  name="position_type"
+                  id="p_type"
+                  class="form-control">
+
+                  <option value="Membership">
+                    Membership
+                  </option>
+
+                  <option value="Appointed">
+                    Appointed
+                  </option>
+
+                  <option value="Elected">
+                    Elected
+                  </option>
+
+                </select>
 
               </div>
 
@@ -414,12 +446,14 @@
     function editPosition(
       id,
       name,
+      p_type,
       order,
       vote,
       status
     ){
 
       document.getElementById("position_id").value=id;
+      document.getElementById("p_type").value=p_type;
       document.getElementById("p_name").value=name;
       document.getElementById("p_order").value=order;
       document.getElementById("p_vote").value=vote;

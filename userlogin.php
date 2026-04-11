@@ -9,7 +9,7 @@
 <title>Login</title>
 
 <meta name="google-signin-client_id"
-content="463114917800-nj0vf31qe9s1l8rl59qnkpnqors47hcd.apps.googleusercontent.com">
+content="807074098909-kc1e2cgru1igpcal28oaodap0ie4ris6.apps.googleusercontent.com">
 
 <link href="assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
 <link href="assets/css/style.css" rel="stylesheet">
@@ -32,70 +32,114 @@ class="section register min-vh-100 d-flex flex-column align-items-center justify
 <div class="row justify-content-center">
 
 <div
-class="col-lg-4 col-md-6 d-flex flex-column align-items-center justify-content-center">
+class="col-lg-8 col-md-8 d-flex flex-column align-items-center justify-content-center">
 
 <!-- Logo -->
 
-<div class="d-flex justify-content-center py-4">
+  <div class="d-flex justify-content-center py-4">
 
-<a href="index.html"
-class="logo d-flex align-items-center w-auto">
+    <a href="index.html"
+    class="logo d-flex align-items-center w-auto">
 
-<img src="assets/img/logo.png">
+    <img src="assets/img/logo.png">
 
-<span class="d-none d-lg-block">
-NiceAdmin
-</span>
+    <span class="d-none d-lg-block">
+    Isulan Multi-Purpose Cooperative
+    </span>
 
-</a>
+    </a>
 
-</div>
+  </div>
 
-<!-- Login Card -->
 
-<div class="card mb-3">
 
-<div class="card-body text-center">
+  <!-- Login Card -->
 
-<div class="pt-4 pb-2">
+  <div class="card mb-3">
 
-<h5 class="card-title pb-0 fs-4">
+    <div class="card-body text-center">
 
-Login to Your Account
+      <div class="pt-4 pb-2">
 
-</h5>
+        <h5 class="card-title pb-0 fs-4">
 
-</div>
+        Login to Your Account
 
-<form class="row g-3 needs-validation" novalidate>
+        </h5>
 
-<div class="col-12 text-center">
+      </div>
 
-<!-- Google Identity -->
 
-<div
-id="g_id_onload"
-data-client_id="463114917800-nj0vf31qe9s1l8rl59qnkpnqors47hcd.apps.googleusercontent.com"
-data-callback="handleCredentialResponse"
-data-auto_prompt="false">
-</div>
 
-<div
-class="g_id_signin"
-data-type="standard"
-data-size="large"
-data-theme="outline"
-data-text="signin_with"
-data-shape="rectangular">
-</div>
+      <form class="row g-3 needs-validation" novalidate>
 
-</div>
+        <div class="col-12 text-center">
 
-</form>
+        <!-- Google Identity -->
 
-</div>
 
-</div>
+          <div id="g_id_onload"
+               data-client_id="807074098909-kc1e2cgru1igpcal28oaodap0ie4ris6.apps.googleusercontent.com"
+               data-callback="handleCredentialResponse"
+               data-auto_prompt="false">
+          </div>
+
+          <div class="g_id_signin"></div>
+
+          <script>
+            function handleCredentialResponse(response) {
+
+              fetch("google-login.php", {
+
+                method: "POST",
+
+                headers: {
+                  "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                  credential: response.credential
+                })
+
+              })
+
+              .then(res => res.json())
+
+              .then(data => {
+
+                console.log("Server response:", data);
+
+                if (data.status === "success") {
+
+                  window.location = data.redirect;
+
+                } else {
+
+                  alert(data.message);
+
+                }
+
+              })
+
+              .catch(error => {
+
+                console.error("Fetch error:", error);
+
+              });
+
+            }
+          </script>
+
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+
 
 <div class="credits text-center">
 
@@ -118,54 +162,12 @@ BootstrapMade
 
 </main>
 
+
+
 <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 
-<script>
 
-/* Secure Google Login */
 
-function handleCredentialResponse(response) {
-
-fetch("google-login.php", {
-
-method: "POST",
-
-headers: {
-"Content-Type": "application/json"
-},
-
-body: JSON.stringify({
-credential: response.credential
-})
-
-})
-
-.then(res => res.json())
-
-.then(data => {
-
-if (data.status === "success") {
-
-window.location.href = "dashboard.php";
-
-}
-else {
-
-alert("Login failed");
-
-}
-
-})
-
-.catch(error => {
-
-console.error(error);
-
-});
-
-}
-
-</script>
 
 </body>
 
