@@ -3,6 +3,57 @@
 session_start();
 require '../db/dbconnect.php';
 
+/* ===============================
+   ACCESS CONTROL
+=============================== */
+
+if (!isset($_SESSION['member_id'])) {
+
+  header("Location: ../userlogin.php");
+
+  exit();
+
+}
+
+
+/* ===============================
+   GET SESSION VALUES
+   (Already set in google-login.php)
+=============================== */
+
+$member_id =
+$_SESSION['member_id'] ?? null;
+
+$position_id =
+$_SESSION['position_id'] ?? null;
+
+$position_name =
+$_SESSION['position_name'] ?? null;
+
+$sub_position =
+$_SESSION['sub_position'] ?? null;
+
+$is_official =
+$_SESSION['is_official'] ?? false;
+
+$is_bod =
+$_SESSION['is_bod'] ?? false;
+
+$is_credit =
+$_SESSION['is_credit'] ?? false;
+
+
+/* ===============================
+   OPTIONAL SAFETY CHECK
+=============================== */
+
+if (!$member_id) {
+
+  die("Invalid session.");
+
+}
+
+
 if (!isset($_GET['id'])) {
   die("Invalid Election");
 }

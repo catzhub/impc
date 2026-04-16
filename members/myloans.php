@@ -7,16 +7,55 @@
 
 
 
-  /* ACCESS CONTROL */
+/* ===============================
+   ACCESS CONTROL
+=============================== */
 
-  if (!isset($_SESSION['user_id'])) {
-    header("Location: ../userlogin.php");
-    exit();
-  }
+if (!isset($_SESSION['member_id'])) {
 
-  if ($_SESSION['user_role'] !== 'member') {
-    die("Access Denied");
-  }
+  header("Location: ../userlogin.php");
+
+  exit();
+
+}
+
+
+/* ===============================
+   GET SESSION VALUES
+   (Already set in google-login.php)
+=============================== */
+
+$member_id =
+$_SESSION['member_id'] ?? null;
+
+$position_id =
+$_SESSION['position_id'] ?? null;
+
+$position_name =
+$_SESSION['position_name'] ?? null;
+
+$sub_position =
+$_SESSION['sub_position'] ?? null;
+
+$is_official =
+$_SESSION['is_official'] ?? false;
+
+$is_bod =
+$_SESSION['is_bod'] ?? false;
+
+$is_credit =
+$_SESSION['is_credit'] ?? false;
+
+
+/* ===============================
+   OPTIONAL SAFETY CHECK
+=============================== */
+
+if (!$member_id) {
+
+  die("Invalid session.");
+
+}
 
 
   /* GET MEMBER */
@@ -305,7 +344,7 @@
                     <th class="text-center">Loan Type</th>
                     <th class="text-center">Term</th>
                     <th class="text-center">Amount Applied</th>
-                    <th class="text-center">Granted</th>
+                    <th class="text-center">Net Proceeds</th>
                     <th class="text-center">Status</th>
                   </tr>
                 </thead>
@@ -331,7 +370,7 @@
                     <td class="text-center"><?= htmlspecialchars($row['loan_type_name']) ?></td>
                     <td class="text-center"><?= htmlspecialchars($row['loan_term_months']) ?> months</td>
                     <td class="text-center"><?= number_format($row['amount_applied'], 2) ?></td>
-                    <td class="text-center"><?= number_format($row['amount_granted'], 2) ?></td>
+                    <td class="text-center"><?= number_format($row['net_proceeds'], 2) ?></td>
                     <td class="text-center" width= "1%" style="white-space:nowrap">
                       <?php
                         $status = $row['loan_status'];

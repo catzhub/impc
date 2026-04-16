@@ -2,45 +2,14 @@
 
 /* DETECT ROLE */
 
-$member_id = $_SESSION['member_id'];
+$member_id =
+$_SESSION['member_id'];
 
-$is_bod = false;
-$is_credit = false;
+$is_bod =
+$_SESSION['is_bod'] ?? false;
 
-$sql = "
-
-SELECT p.position_name
-
-FROM officials o
-
-JOIN positions p
-ON p.position_id=o.position_id
-
-WHERE
-  o.member_id=?
-  AND o.status='active'
-
-";
-
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("i",$member_id);
-$stmt->execute();
-
-$result = $stmt->get_result();
-
-while ($row=$result->fetch_assoc()) {
-
-  if (stripos($row['position_name'],"Board") !== false) {
-    $is_bod = true;
-  }
-
-  if (stripos($row['position_name'],"Credit") !== false) {
-    $is_credit = true;
-  }
-
-}
-
-$stmt->close();
+$is_credit =
+$_SESSION['is_credit'] ?? false;
 
 ?>
 
@@ -107,24 +76,23 @@ if ($is_bod) {
 
   ";
 
-  $stmt = $conn->prepare($sql);
+$stmt_pending = $conn->prepare($sql);
 
-  $stmt->bind_param(
-    "i",
-    $member_id
-  );
+$stmt_pending->bind_param(
+  "i",
+  $member_id
+);
 
-}
+$stmt_pending->execute();
 
-$stmt->execute();
-
-$stmt->bind_result(
+$stmt_pending->bind_result(
   $pending_count
 );
 
-$stmt->fetch();
+$stmt_pending->fetch();
 
-$stmt->close();
+$stmt_pending->close();
+}
 
 ?>
 
@@ -249,16 +217,17 @@ $stmt->close();
 
               ";
 
-              $stmt = $conn->prepare($sql);
+$stmt_notify = $conn->prepare($sql);
 
-              $stmt->bind_param(
-                "i",
-                $member_id
-              );
+$stmt_notify->bind_param(
+  "i",
+  $member_id
+);
 
-              $stmt->execute();
+$stmt_notify->execute();
 
-              $result = $stmt->get_result();
+$result = $stmt_notify->get_result();
+
 
               while ($row=$result->fetch_assoc()) {
 
@@ -298,7 +267,7 @@ $stmt->close();
 
                 }
 
-                $stmt->close();
+                $stmt_notify->close();
 
                 ?>
 
@@ -363,7 +332,7 @@ $stmt->close();
 
         <li class="nav-item dropdown">
 
-          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown">
+          <a class="nav-link nav-icon" href="#" data-bs-toggle="dropdown"  style="display:none">
             <i class="bi bi-chat-left-text"></i>
             <span class="badge bg-success badge-number">3</span>
           </a><!-- End Messages Icon -->
@@ -693,13 +662,20 @@ document.addEventListener(
       WHERE o.member_id=?
       AND o.status='active'
       AND p.position_name='Election Committee'
+      AND o.sub_position='Chairman'
       LIMIT 1
       ";
 
-      $stmt = $conn->prepare($sql);
-      $stmt->bind_param("i",$member_id);
-      $stmt->execute();
-      $result = $stmt->get_result();
+$stmt_election = $conn->prepare($sql);
+
+$stmt_election->bind_param(
+  "i",
+  $member_id
+);
+
+$stmt_election->execute();
+
+$result = $stmt_election->get_result();
 
       if ($result->num_rows > 0) {
       ?>
@@ -721,13 +697,14 @@ document.addEventListener(
       WHERE o.member_id=?
       AND o.status='active'
       AND p.position_name='Board of Director'
+      AND o.sub_position='Chairman'
       LIMIT 1
       ";
 
-      $stmt = $conn->prepare($sql);
-      $stmt->bind_param("i",$member_id);
-      $stmt->execute();
-      $result = $stmt->get_result();
+      $stmt_bod = $conn->prepare($sql);
+      $stmt_bod->bind_param("i",$member_id);
+      $stmt_bod->execute();
+      $result = $stmt_bod->get_result();
 
       if ($result->num_rows > 0) {
       ?>
@@ -739,20 +716,30 @@ document.addEventListener(
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link collapsed" href="appoint_committee.php">
+        <a class="nav-link collapsed" href="positions.php">
           <i class="bi bi-gear"></i>
-          <span>Appoint Committee</span>
+          <span>Manage Positions</span>
         </a>
       </li>
-
       <li class="nav-item">
+        <a class="nav-link collapsed" href="elected_committee.php">
+          <i class="bi bi-gear"></i>
+          <span>Elected Committee</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link collapsed" href="appoint_committee.php">
+          <i class="bi bi-gear"></i>
+          <span>Appointed Committee</span>
+        </a>
+      </li>
+      <li class="nav-item" style="display:none">
         <a class="nav-link collapsed" href="member_loans.php">
           <i class="bi bi-gear"></i>
           <span>Member Loans</span>
         </a>
       </li>
       <?php } ?>
-
       <?php
       $member_id = $_SESSION['member_id'];
       $sql = " 
@@ -762,9 +749,9 @@ document.addEventListener(
       WHERE o.member_id=?
       AND o.status='active'
       AND p.position_name='Credit Committee'
+      AND o.sub_position='Chairman'
       LIMIT 1
       ";
-
       $stmt = $conn->prepare($sql);
       $stmt->bind_param("i",$member_id);
       $stmt->execute();

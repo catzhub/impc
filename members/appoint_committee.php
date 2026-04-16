@@ -3,14 +3,57 @@
 session_start();
 
 require '../db/dbconnect.php';
+require '../include/activity_log.php';
 
-/* ACCESS CONTROL */
+/* ===============================
+   ACCESS CONTROL
+=============================== */
 
-if (!isset($_SESSION['user_id'])) {
-  header("Location: userlogin.php");
+if (!isset($_SESSION['member_id'])) {
+
+  header("Location: ../userlogin.php");
+
   exit();
+
 }
 
+
+/* ===============================
+   GET SESSION VALUES
+   (Already set in google-login.php)
+=============================== */
+
+$member_id =
+$_SESSION['member_id'] ?? null;
+
+$position_id =
+$_SESSION['position_id'] ?? null;
+
+$position_name =
+$_SESSION['position_name'] ?? null;
+
+$sub_position =
+$_SESSION['sub_position'] ?? null;
+
+$is_official =
+$_SESSION['is_official'] ?? false;
+
+$is_bod =
+$_SESSION['is_bod'] ?? false;
+
+$is_credit =
+$_SESSION['is_credit'] ?? false;
+
+
+/* ===============================
+   OPTIONAL SAFETY CHECK
+=============================== */
+
+if (!$member_id) {
+
+  die("Invalid session.");
+
+}
 
 /* DELETE APPOINTMENT */
 
@@ -22,8 +65,12 @@ if (isset($_GET['delete'])) {
   $stmt =
   $conn->prepare(
 
-    "DELETE FROM officials
-     WHERE official_id=?"
+"UPDATE officials
+ SET
+   status='inactive',
+   deleted_by='$member_id',
+   date_deleted=NOW()
+ WHERE official_id=?"
 
   );
 
@@ -34,8 +81,15 @@ if (isset($_GET['delete'])) {
 
   $stmt->execute();
 
-  $_SESSION['msg'] =
-  "deleted";
+  $_SESSION['msg'] = "deleted";
+
+  logActivity( 
+    $conn, 
+    "removed commitee", 
+    "Credit committee was removed", 
+    $id
+
+  );
 
   header(
     "Location: appoint_committee.php"
@@ -234,7 +288,25 @@ document.addEventListener(
 
 <div class="pagetitle">
 
-<h1>Committee Appointment</h1>
+<h1>Appointed Committee</h1>
+
+    <nav>
+
+      <ol class="breadcrumb">
+
+        <li class="breadcrumb-item">
+          <a href="dashboard.php">
+            Home
+          </a>
+        </li>
+
+        <li class="breadcrumb-item">
+          IMPC Appointed Committee
+        </li>
+
+      </ol>
+
+    </nav>
 
 </div>
 
@@ -342,6 +414,8 @@ $row['email']
 <td>
 <?= htmlspecialchars(
 $row['position_name']
+).' - '.htmlspecialchars(
+$row['sub_position']
 ) ?>
 </td>
 
@@ -353,13 +427,13 @@ $row['position_name']
 <?= $row['term_end'] ?>
 </td>
 
-<td>
+<td width="1%" style="white-space:nowrap">
 
 <button
 class="btn btn-outline-danger btn-sm"
-onclick="confirmDelete(<?= $row['official_id'] ?>)">
+onclick="confirmDelete(<?= $row['official_id'] ?>)" >
 
-Delete
+Remove
 
 </button>
 

@@ -373,12 +373,12 @@
                   id="e_status"
                   class="form-control">
 
-                  <option value="active">
-                    Active
+                  <option value="Open">
+                    Open
                   </option>
 
-                  <option value="inactive">
-                    Inactive
+                  <option value="Close">
+                    Close
                   </option>
 
                 </select>

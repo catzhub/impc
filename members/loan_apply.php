@@ -5,16 +5,55 @@
   require '../db/dbconnect.php';
   require '../include/activity_log.php';
 
-  /* ACCESS CONTROL */
+/* ===============================
+   ACCESS CONTROL
+=============================== */
 
-  if (!isset($_SESSION['user_id'])) {
-    header("Location: ../userlogin.php");
-    exit();
-  }
+if (!isset($_SESSION['member_id'])) {
 
-  if ($_SESSION['user_role'] !== 'member') {
-    die("Access Denied");
-  }
+  header("Location: ../userlogin.php");
+
+  exit();
+
+}
+
+
+/* ===============================
+   GET SESSION VALUES
+   (Already set in google-login.php)
+=============================== */
+
+$member_id =
+$_SESSION['member_id'] ?? null;
+
+$position_id =
+$_SESSION['position_id'] ?? null;
+
+$position_name =
+$_SESSION['position_name'] ?? null;
+
+$sub_position =
+$_SESSION['sub_position'] ?? null;
+
+$is_official =
+$_SESSION['is_official'] ?? false;
+
+$is_bod =
+$_SESSION['is_bod'] ?? false;
+
+$is_credit =
+$_SESSION['is_credit'] ?? false;
+
+
+/* ===============================
+   OPTIONAL SAFETY CHECK
+=============================== */
+
+if (!$member_id) {
+
+  die("Invalid session.");
+
+}
 
   /* GET MEMBER */
 
@@ -156,9 +195,19 @@
 
     $net_proceeds =
     $_POST['net_proceeds'];
+
+    /* INVALID NET PROCEED AMOUNT */
     if ($net_proceeds <= 0) {
 
-      die("Invalid net proceeds.");
+      $_SESSION['msg'] =
+      "invalid_net";
+
+      header(
+        "Location: loan_apply.php?loan_type_id=" .
+        $loan_type_id
+      );
+
+      exit();
 
     }
 
@@ -312,8 +361,19 @@ INNER JOIN officials o
   ON o.position_id =
      lts.position_id
 
+INNER JOIN positions p
+  ON p.position_id =
+     o.position_id
+
 WHERE
   lts.loan_type_id=?
+
+  AND p.position_name =
+      'Credit Committee'
+
+  AND o.sub_position =
+      'Chairman'
+
   AND o.status='active'
 
 ORDER BY
@@ -367,8 +427,7 @@ $stmt->close();
 
     );
 
-    $_SESSION['msg'] =
-      "saved";
+    $_SESSION['msg'] = "saved";
 
     header(
       "Location: member_loans.php"
@@ -382,41 +441,45 @@ $stmt->close();
 
 ?>
 
-<?php
-
-  if (isset($_SESSION['msg'])) {
-
-    $msg = $_SESSION['msg'];
-
+  <?php
+    if (isset($_SESSION['msg'])) {
+      $msg = $_SESSION['msg'];
+    
     unset($_SESSION['msg']);
+  ?>
 
-?>
 
-<script>
+  <script>
 
-  document.addEventListener("DOMContentLoaded", function() {
+    document.addEventListener("DOMContentLoaded", function() {
 
-  <?php if ($msg == "saved") { ?>
+    <?php 
+      if ($msg == "invalid_net") : ?>
+      Swal.fire({
+      icon: "error",
+      title: "Invalid Net Proceeds",
+      text: "Net proceeds must be greater than zero. Please review loan deductions."
+      });
+    <?php endif ?>
 
-    Swal.fire({
-      icon: "success",
-      title: "Saved!",
-      text: "User successfully saved."
+    <?php if ($msg == "saved") : ?>
+      Swal.fire({
+        icon: "success",
+        title: "Saved!",
+        text: "User successfully saved."
+      });
+    <?php endif ?>
+
+    <?php if ($msg == "deleted") : ?>
+
+      Swal.fire({
+        icon: "success",
+        title: "Deleted!",
+        text: "User successfully deleted."
+      });
+    <?php endif ?>
+
     });
-
-  <?php } ?>
-
-  <?php if ($msg == "deleted") { ?>
-
-    Swal.fire({
-      icon: "success",
-      title: "Deleted!",
-      text: "User successfully deleted."
-    });
-
-  <?php } ?>
-
-  });
 
   </script>
 
@@ -426,70 +489,34 @@ $stmt->close();
 
 ?>
 
-<!--   <main id="main" class="main">
-    <?php //var_dump($_SESSION) ?>
-
-    <div class="pagetitle">
-      <h1>My Loans</h1>
-
-      <nav>
-        <ol class="breadcrumb">
-          <li class="breadcrumb-item">
-            <a href="users-profile.php">Home</a>
-          </li>
-          <li class="breadcrumb-item active">
-            Member Loans
-          </li>
-        </ol>
-      </nav>
-
-    </div> -->
-
 <main id="main" class="main">
-
   <div class="pagetitle">
-
     <h1>
-
-      Apply Loan —
-      <?= htmlspecialchars(
-        $loanType['loan_type_name']
-      ) ?>
-
+      Apply Loan — <?= htmlspecialchars($loanType['loan_type_name']) ?>
     </h1>
 
     <nav>
       <ol class="breadcrumb">
-
         <li class="breadcrumb-item">
           <a href="member_loans.php">
             My Loans
           </a>
         </li>
-
         <li class="breadcrumb-item active">
           Apply Loan
         </li>
-
       </ol>
     </nav>
 
   </div>
 
   <section class="section">
-
     <div class="row">
-
       <div class="col-lg-12">
-
         <div class="card">
-
           <div class="card-body">
-
             <h5 class="card-title">
-
               Loan Details
-
             </h5>
 
 
@@ -560,9 +587,9 @@ $stmt->close();
                         Salary
                       </option>
 
-                      <option value="OTC">
+<!--                       <option value="OTC">
                         OTC
-                      </option>
+                      </option> -->
 
                     </select>
 

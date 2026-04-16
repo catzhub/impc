@@ -5,124 +5,61 @@ session_start();
 require '../db/dbconnect.php';
 require '../include/activity_log.php';
 
-/* ACCESS CONTROL */
 
-if (!isset($_SESSION['user_id'])) {
+/* ===============================
+   ACCESS CONTROL
+=============================== */
+
+if (!isset($_SESSION['member_id'])) {
+
   header("Location: ../userlogin.php");
+
   exit();
+
 }
+
+
+/* ===============================
+   GET SESSION VALUES
+   (Already set in google-login.php)
+=============================== */
 
 $member_id =
-$_SESSION['member_id'];
-
-
-/* GET BOD POSITION */
-
-$sql = "
-
-SELECT
-  o.position_id
-
-FROM officials o
-
-JOIN positions p
-ON p.position_id=o.position_id
-
-WHERE
-  o.member_id=?
-  AND o.status='active'
-AND (
-      p.position_name LIKE '%Board%'
-      OR
-      p.position_name LIKE '%Credit%'
-)
-
-LIMIT 1
-
-";
-
-$stmt =
-$conn->prepare($sql);
-
-$stmt->bind_param(
-  "i",
-  $member_id
-);
-
-$stmt->execute();
-
-$result =
-$stmt->get_result();
-
-if ($result->num_rows == 0) {
-
-  die("Access Denied");
-
-}
-
-$row =
-$result->fetch_assoc();
+$_SESSION['member_id'] ?? null;
 
 $position_id =
-$row['position_id'];
-
-$stmt->close();
-
-
-
-
-/* DETECT USER ROLE */
-
-$is_bod = false;
-$is_credit = false;
-
-$sql = "
-
-SELECT
-  position_name
-
-FROM positions
-
-WHERE
-  position_id=?
-
-LIMIT 1
-
-";
-
-$stmt =
-$conn->prepare($sql);
-
-$stmt->bind_param(
-  "i",
-  $position_id
-);
-
-$stmt->execute();
-
-$result =
-$stmt->get_result();
-
-$row =
-$result->fetch_assoc();
+$_SESSION['position_id'] ?? null;
 
 $position_name =
-$row['position_name'];
+$_SESSION['position_name'] ?? null;
 
-$stmt->close();
+$sub_position =
+$_SESSION['sub_position'] ?? null;
+
+$is_official =
+$_SESSION['is_official'] ?? false;
+
+$is_bod =
+$_SESSION['is_bod'] ?? false;
+
+$is_credit =
+$_SESSION['is_credit'] ?? false;
 
 
-if (stripos($position_name,"Board") !== false) {
+/* ===============================
+   OPTIONAL SAFETY CHECK
+=============================== */
 
-  $is_bod = true;
+if (!$member_id) {
+
+  die("Invalid session.");
 
 }
 
-if (stripos($position_name,"Credit") !== false) {
 
-  $is_credit = true;
-
-}
+/* ===============================
+   LOAD HEADER
+=============================== */
 
 include 'header.php';
 

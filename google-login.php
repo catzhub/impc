@@ -16,7 +16,9 @@ ini_set('session.use_strict_mode', 1);
 session_start();
 
 
-/* Read input */
+/* ============================
+   READ INPUT
+============================ */
 
 $data = json_decode(
   file_get_contents("php://input"),
@@ -35,8 +37,9 @@ if (!isset($data['credential'])) {
 }
 
 
-/* Verify Google */
-/* Verify Google WITHOUT Composer */
+/* ============================
+   VERIFY GOOGLE TOKEN
+============================ */
 
 $credential = $data['credential'];
 
@@ -78,7 +81,10 @@ if (!$payload) {
 
 }
 
-/* Validate Client ID */
+
+/* ============================
+   VALIDATE CLIENT ID
+============================ */
 
 $client_id =
 "807074098909-kc1e2cgru1igpcal28oaodap0ie4ris6.apps.googleusercontent.com";
@@ -95,26 +101,9 @@ if ($payload['aud'] !== $client_id) {
 }
 
 
-
-
-
-
-
-
-
-// if (!$payload) {
-
-//   echo json_encode([
-//     "status"=>"error",
-//     "message"=>"Invalid Google token"
-//   ]);
-
-//   exit;
-
-// }
-
-
-/* Extract */
+/* ============================
+   EXTRACT GOOGLE DATA
+============================ */
 
 $email     = $payload['email'];
 $name      = $payload['name'];
@@ -122,27 +111,48 @@ $picture   = $payload['picture'];
 $google_id = $payload['sub'];
 
 
-/* Get user */
+/* ============================
+   GET MEMBER + USER + ROLE
+============================ */
 
 $stmt =
 $conn->prepare(
 
 "SELECT
-  users.*,
-  user_categories.category_name,
-  members.member_id
 
-FROM users
+  m.member_id,
+  m.email,
 
-JOIN user_categories
-ON users.category_id = user_categories.category_id
+  u.user_id,
+  u.google_id,
+  u.category_id,
 
-JOIN members
-ON members.email = users.email
+  uc.category_name,
 
-WHERE users.email = ?
-AND users.status = 'active'
-AND members.status = 'active'"
+  o.position_id,
+  p.position_name,
+  o.sub_position
+
+FROM members m
+
+LEFT JOIN users u
+ON u.email = m.email
+
+LEFT JOIN user_categories uc
+ON uc.category_id = u.category_id
+
+LEFT JOIN officials o
+ON o.member_id = m.member_id
+AND o.status='active'
+
+LEFT JOIN positions p
+ON p.position_id = o.position_id
+
+WHERE
+  m.email=?
+  AND m.status='active'
+
+LIMIT 1"
 
 );
 
@@ -151,22 +161,27 @@ $stmt->bind_param(
   $email
 );
 
-if ($stmt->execute()) {
-  # code...
-  $result = $stmt->get_result();
-  $user = $result->fetch_assoc();
-}else{
+if (!$stmt->execute()) {
 
   echo json_encode([
     "status"=>"error",
-    "message"=>"Database Error!"
+    "message"=>"Database error"
   ]);
+
+  exit;
+
 }
 
+$result =
+$stmt->get_result();
+
+$user =
+$result->fetch_assoc();
 
 
-
-/* Unauthorized */
+/* ============================
+   UNAUTHORIZED EMAIL
+============================ */
 
 if (!$user) {
 
@@ -177,24 +192,49 @@ if (!$user) {
 
   exit;
 
-}else{
-
-
-	logActivity(
-
-	  $conn,
-
-	  "user_login",
-
-	  $email,
-
-	  $user['user_id']
-
-	);
 }
 
 
-/* Save Google ID */
+/* ============================
+   DETECT ROLES
+============================ */
+
+$is_official = false;
+$is_bod = false;
+$is_credit = false;
+
+if (!empty($user['position_id'])) {
+
+  $is_official = true;
+
+  if (
+    stripos(
+      $user['position_name'],
+      "Board"
+    ) !== false
+  ) {
+
+    $is_bod = true;
+
+  }
+
+  if (
+    stripos(
+      $user['position_name'],
+      "Credit"
+    ) !== false
+  ) {
+
+    $is_credit = true;
+
+  }
+
+}
+
+
+/* ============================
+   SAVE GOOGLE INFO IF NEW
+============================ */
 
 if (empty($user['google_id'])) {
 
@@ -222,41 +262,15 @@ if (empty($user['google_id'])) {
 }
 
 
-/* Decide redirect */
-
-if ($user['category_name'] === 'admin') {
-
-  $redirect = "dashboard.php";
-
-}
-
-else if ($user['category_name'] === 'member') {
-
-  /* TEMP redirect */
-
-  $redirect = "members/member_loans.php";
-
-}
-
-else {
-
-  echo json_encode([
-    "status"=>"error",
-    "message"=>"Invalid role"
-  ]);
-
-  exit;
-
-}
-
-
-/* Update login */
+/* ============================
+   UPDATE LAST LOGIN
+============================ */
 
 $stmt =
 $conn->prepare(
 
 "UPDATE users
- SET last_login = NOW()
+ SET last_login=NOW()
  WHERE user_id=?"
 
 );
@@ -269,13 +283,32 @@ $stmt->bind_param(
 $stmt->execute();
 
 
+/* ============================
+   LOG ACTIVITY
+============================ */
+
+logActivity(
+
+  $conn,
+
+  "user_login",
+
+  $email,
+
+  $user['user_id'] ?? 0
+
+);
 
 
-
-/* Create session */
+/* ============================
+   CREATE SESSION
+============================ */
 
 $_SESSION['user_id'] =
-$user['user_id'];
+$user['user_id'] ?? 0;
+
+$_SESSION['member_id'] =
+$user['member_id'];
 
 $_SESSION['user_email'] =
 $email;
@@ -289,9 +322,25 @@ $picture;
 $_SESSION['user_role'] =
 $user['category_name'];
 
+/* Official info */
 
-$_SESSION['member_id'] =
-$user['member_id'];
+$_SESSION['position_id'] =
+$user['position_id'];
+
+$_SESSION['position_name'] =
+$user['position_name'];
+
+$_SESSION['sub_position'] =
+$user['sub_position'];
+
+$_SESSION['is_official'] =
+$is_official;
+
+$_SESSION['is_bod'] =
+$is_bod;
+
+$_SESSION['is_credit'] =
+$is_credit;
 
 
 /* Security */
@@ -299,7 +348,30 @@ $user['member_id'];
 session_regenerate_id(true);
 
 
-/* Return */
+/* ============================
+   REDIRECT
+============================ */
+
+$redirect =
+"members/member_loans.php";
+
+/* Admin override */
+
+if (
+  strtolower(
+    $user['category_name'] ?? ''
+  ) === 'admin'
+) {
+
+  $redirect =
+  "dashboard.php";
+
+}
+
+
+/* ============================
+   RETURN RESPONSE
+============================ */
 
 ob_clean();
 

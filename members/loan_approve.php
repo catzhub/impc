@@ -8,25 +8,48 @@ require '../include/activity_log.php';
 
 /* ACCESS CONTROL */
 
-if (!isset($_SESSION['user_id'])) {
+/* ===============================
+   ACCESS CONTROL
+=============================== */
+
+if (!isset($_SESSION['member_id'])) {
 
   header("Location: ../userlogin.php");
+
   exit();
 
 }
 
+
+/* ===============================
+   GET SESSION VALUES
+   (Already set in google-login.php)
+=============================== */
+
+$member_id = $_SESSION['member_id'] ?? null;
+$position_id = $_SESSION['position_id'] ?? null;
+$position_name = $_SESSION['position_name'] ?? null;
+$sub_position = $_SESSION['sub_position'] ?? null;
+$is_official = $_SESSION['is_official'] ?? false;
+$is_bod = $_SESSION['is_bod'] ?? false;
+$is_credit = $_SESSION['is_credit'] ?? false;
+
+/* ===============================
+   OPTIONAL SAFETY CHECK
+=============================== */
+
+if (!$member_id) {
+  die("Invalid session.");
+}
+
 if (!isset($_GET['id'])) {
-
   die("Invalid approval request.");
-
 }else{
   // print_r("Valid approval request.</br>");
 }
 
-
 $approval_id = intval($_GET['id']);
 
-$member_id = $_SESSION['member_id'];
 
 /* GET APPROVAL DETAILS */
 
@@ -78,21 +101,15 @@ $stmt->close();
 if ($position_id == 1) { // BOD
 
   $sql = "
-
   SELECT COUNT(*) AS credit_pending
-
   FROM loan_approvals
-
   WHERE
-
     member_loan_id=?
     AND position_id=4
     AND status='Pending'
-
   ";
 
-  $stmt =
-  $conn->prepare($sql);
+  $stmt = $conn->prepare($sql);
 
   $stmt->bind_param(
     "i",
@@ -101,21 +118,14 @@ if ($position_id == 1) { // BOD
 
   $stmt->execute();
 
-  $result =
-  $stmt->get_result();
+  $result = $stmt->get_result();
 
-  $row =
-  $result->fetch_assoc();
+  $row = $result->fetch_assoc();
 
-  if ($row['credit_pending'] > 0) {
-
-    $_SESSION['msg'] =
-    "waiting_credit";
-
+  if ($row['credit_pending'] > 0) { 
+    $_SESSION['msg'] = "waiting_credit";
     header("Location: member_loans.php");
-
     exit();
-
   }
 
   $stmt->close();
@@ -230,19 +240,11 @@ $stmt->execute();
 
 $result =
 $stmt->get_result();
-
-$row =
-$result->fetch_assoc();
-
-$current_pending =
-$row['pending'];
-
+$row = $result->fetch_assoc();
+$current_pending = $row['pending'];
 $stmt->close();
 
-
-
 /* IF CURRENT LEVEL DONE */
-
 if ($current_pending == 0) {
 
   /* CHECK IF FINAL LEVEL */
