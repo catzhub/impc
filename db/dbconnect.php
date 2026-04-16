@@ -1,10 +1,10 @@
 <?php  
 
 $server="localhost";
-$username="tnrmssks25";
-// $username="root";
-$password="Mn3m0n1cs_18";
-// $password="";
+// $username="tnrmssks25";
+$username="root";
+// $password="Mn3m0n1cs_18";
+$password="";
 $dbname="tnrmssks25_impc"; 
 
 //create connection
